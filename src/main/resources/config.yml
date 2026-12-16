@@ -41,10 +41,10 @@ menu:
 # location = optional "x y z yaw pitch" (default = the world's spawn).
 modes:
   economy:
-    button: "<sprite:items:item/gold_ingot> <gold><bold>ECONOMY <dark_gray>+</dark_gray> <green>CLAIM LAND"
+    button: "<sprite:blocks:block/grass_block_side> <#00FF24><bold><italic><underlined>ᴇᴄᴏɴᴏᴍʏ ᴄʟᴀɪᴍ ʟᴀɴᴅ"
     world: economy
   pvp:
-    button: "<sprite:items:item/iron_sword> <red><bold>PRACTICE PVP"
+    button: "<sprite:gui:icon/unseen_notification> <#FF0000><bold><italic><underlined>ᴘʀᴀᴄᴛɪᴄᴇ ᴘᴠᴘ"
     world: pvp
 
 messages:
