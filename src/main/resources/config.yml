@@ -1,44 +1,75 @@
-# PANDA.lobby
-# Panda picture (a sprite). <panda> in any text below is replaced by this.
-# Put your own sprite code here, for example the .mob_panda one, written exactly as a tag: <sprite:...>
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║                            PANDA.lobby                               ║
+# ║          Lobby  ·  Game mode selector  ·  Protection  ·  Welcome     ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+#
+#  • Texts use MiniMessage:  <#RRGGBB>  <bold>  <italic>  <underlined>  <reset>  <gradient:#A:#B>
+#  • Sprites (small pictures):  <sprite:atlas:path>   example  <sprite:items:item/panda_spawn_egg>
+#  • Placeholders:  <panda> = the panda sprite below,  <player> = the player name
+#  • After editing in the server panel, use  /pandalobby reload  (no restart needed)
+#  • Do not remove the quotes " "  and keep the spaces at the start of every line.
+
+# ──────────────────────────────────────────────────────────────────────────
+#  GENERAL
+# ──────────────────────────────────────────────────────────────────────────
+# The panda picture used in many texts as <panda>.
+# <reset> before and after keeps the colors of the text next to it from changing the picture.
+# To use your own sprite, replace only the <sprite:...> part in the middle.
 panda: "<reset><white><sprite:items:item/panda_spawn_egg><reset>"
 
-# Load a world from its folder automatically when it is needed (the folder must already exist).
+# Load a world from its folder when it is needed (the folder must already exist).
 auto-load-worlds: true
 
+# ──────────────────────────────────────────────────────────────────────────
+#  JOIN / RESPAWN
+# ──────────────────────────────────────────────────────────────────────────
 join:
-  teleport: true          # every player goes to the lobby when they join
-  give-item: true         # give the game mode selector item
-  respawn-at-lobby: true  # after death the player comes back to the lobby
+  teleport: true            # every player goes to the lobby when they join
+  give-item: true           # give the game mode selector item (only in the selector-worlds)
+  respawn-at-lobby: true    # after death the player comes back to the lobby
 
-# The /lobby countdown (small text under the crosshair)
+# ──────────────────────────────────────────────────────────────────────────
+#  /lobby COUNTDOWN  (small text under the crosshair, shown as a subtitle)
+# ──────────────────────────────────────────────────────────────────────────
 countdown:
-  seconds: 3
-  cancel-on-move: true    # moving cancels the teleport
+  seconds: 3                # how many seconds before the teleport
+  cancel-on-move: true      # moving cancels the teleport
+  # <n> = seconds left,  <dots> = the colored dots
   subtitle: "<panda> <white>Teleporting in <yellow><bold><n></bold></yellow>  <dots>"
-  particles: true
-  sounds: true
+  particles: true           # ring of particles around the player
+  sounds: true              # tick sound each second and a sound on arrival
 
-# The item players click to choose a game mode
+# ──────────────────────────────────────────────────────────────────────────
+#  GAME MODE SELECTOR ITEM
+# ──────────────────────────────────────────────────────────────────────────
 selector:
-  material: PLAYER_HEAD   # PLAYER_HEAD uses the texture below. Any other material (COMPASS ...) ignores it.
+  material: PLAYER_HEAD     # PLAYER_HEAD uses the texture below. Any other item (COMPASS ...) ignores it.
   texture: "http://textures.minecraft.net/texture/5acfa47a3220d0e394e87a835ab5fab88eaec36a988f3648100c85e4831e3404"
-  slot: 4                 # hotbar slot 0-8 (4 = the middle one)
+  slot: 4                   # hotbar slot 0-8 (4 = the middle one)
   name: "<panda> <#20FF00><italic><underlined>ɢᴀᴍᴇ ᴍᴏᴅᴇѕ<reset> <#FFFFFF><italic><underlined>( ᴄʟɪᴄᴋ )"
   lore:
     - "<gray>Click to choose"
     - "<gray>the game mode you want to play."
 
-# The menu that opens when the item is clicked
+# The item exists ONLY in these worlds. In any other world it is taken away,
+# and the player gets it back when returning. Use the exact world folder name.
+# Empty list [] = the world set by /setlobby.
+selector-worlds: [lobby]
+
+# ──────────────────────────────────────────────────────────────────────────
+#  GAME MODE MENU  (opens when the item is clicked)
+# ──────────────────────────────────────────────────────────────────────────
 menu:
   title: "<panda> <gradient:#00FF24:#00C8FF><bold>PANDA MC</bold></gradient>"
   body:
     - "<gray>Choose a game mode"
   close-button: "<gray>Close"
-  teleport-seconds: 3     # countdown after choosing a mode (0 = instant)
+  teleport-seconds: 3       # countdown after choosing a mode (0 = instant)
 
-# One block per game mode (2 modes = 2 worlds). world = the world folder name.
-# location = optional "x y z yaw pitch" (default = the world's spawn).
+# One block per game mode.
+#   button   = the text of the button
+#   world    = the world folder name
+#   location = optional "x y z yaw pitch" (default = the world's spawn)
 modes:
   economy:
     button: "<sprite:blocks:block/grass_block_side> <#00FF24><bold><italic><underlined>ᴇᴄᴏɴᴏᴍʏ ᴄʟᴀɪᴍ ʟᴀɴᴅ"
@@ -47,6 +78,50 @@ modes:
     button: "<sprite:gui:icon/unseen_notification> <#FF0000><bold><italic><underlined>ᴘʀᴀᴄᴛɪᴄᴇ ᴘᴠᴘ"
     world: pvp
 
+# ──────────────────────────────────────────────────────────────────────────
+#  LOBBY PROTECTION  (no other plugin needed)
+# ──────────────────────────────────────────────────────────────────────────
+# In these worlds nobody can break, place or use blocks, empty buckets, touch frames
+# and armor stands, or fight other players (PvP). Even OPs are blocked.
+# NPCs and the selector item still work. Empty list [] = the world set by /setlobby.
+protect-worlds: [lobby]
+# Only these names can do everything (build, PvP). Use account names that are protected by a password / premium.
+protect-owners: [PANDA_DP]
+
+# ──────────────────────────────────────────────────────────────────────────
+#  LOBBY RULES  (work in the protect-worlds above; every rule can be turned off with false)
+# ──────────────────────────────────────────────────────────────────────────
+rules:
+  no-damage: true           # no hunger, fall, fire, drowning ...
+  void-rescue: true         # falling into the void = teleport back to the lobby spawn
+  no-mobs: true             # no natural mobs (NPCs, commands and spawn eggs still work)
+  fixed-day: true           # always noon and clear weather
+  lobby-gamemode: ""        # game mode in the lobby ("" = do not change, players stay Survival). Example: ADVENTURE
+  other-gamemode: SURVIVAL  # game mode when leaving the lobby (only if the player still has the lobby one)
+  # Join / quit messages.  "default" = normal Minecraft message,  "" = hide it.  <player> = the name.
+  join-message: "<dark_gray>[<green>+</green>]</dark_gray> <white><player>"
+  quit-message: "<dark_gray>[<red>-</red>]</dark_gray> <gray><player>"
+
+# ──────────────────────────────────────────────────────────────────────────
+#  WELCOME SHOW  (big title + sounds + firework-style particles when a player joins)
+# ──────────────────────────────────────────────────────────────────────────
+welcome:
+  enabled: true
+  delay-ticks: 35           # wait after joining (20 ticks = 1 second) so the lobby teleport finishes first
+  title: "<panda> <gradient:#00FF24:#00C8FF><bold>PANDA MC</bold></gradient>"
+  subtitle: "<white>Welcome <#20FF00><player></#20FF00> <gray>to the server"
+  fade-in-ms: 500
+  stay-ms: 2800
+  fade-out-ms: 800
+  # Sounds: "sound.key volume pitch"  (Minecraft sound names, for example entity.player.levelup)
+  sounds:
+    - "entity.player.levelup 0.8 1.2"
+    - "block.note_block.chime 0.8 1.0"
+  particles: true           # three firework-style bursts (only particles, no damage)
+
+# ──────────────────────────────────────────────────────────────────────────
+#  MESSAGES
+# ──────────────────────────────────────────────────────────────────────────
 messages:
   prefix: "<panda> <dark_gray>┃</dark_gray> "
   lobby-not-set: "<red>The lobby is not set yet. An admin must use /setlobby."
@@ -58,26 +133,3 @@ messages:
   reloaded: "<green>PANDA.lobby reloaded."
   given: "<green>Game mode item given."
   already-waiting: "<yellow>You are already teleporting."
-
-# The selector item exists ONLY in these worlds. In any other world it is taken away.
-# Put the exact world folder name of your lobby world here. Empty list [] = the world set by /setlobby.
-selector-worlds: [lobby]
-
-# Lobby protection (no other plugin needed). In these worlds nobody can break, place or use blocks,
-# empty buckets, touch frames / armor stands or fight other players (PvP). Even OPs are blocked.
-# Only the names in protect-owners can do everything. NPCs and the selector item still work.
-# Empty list [] = the world set by /setlobby.
-protect-worlds: [lobby]
-protect-owners: [PANDA_DP]
-
-# Lobby rules (they work in the protect-worlds above). Every rule can be turned off with false.
-rules:
-  no-damage: true         # no hunger, fall, fire, drowning ... in the lobby
-  void-rescue: true       # falling into the void = teleport back to the lobby spawn
-  no-mobs: true           # no natural mobs (NPCs, commands and spawn eggs still work)
-  fixed-day: true         # always noon and clear weather in the lobby
-  lobby-gamemode: ""          # game mode inside the lobby ("" = do not change, players stay Survival). Example: ADVENTURE
-  other-gamemode: SURVIVAL    # game mode when leaving the lobby (only if the player still has the lobby one)
-  # Join / quit messages. "default" = normal Minecraft message, "" = hide it. <player> = the name.
-  join-message: "<dark_gray>[<green>+</green>]</dark_gray> <white><player>"
-  quit-message: "<dark_gray>[<red>-</red>]</dark_gray> <gray><player>"
