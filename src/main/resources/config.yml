@@ -24,7 +24,7 @@ selector:
   material: PLAYER_HEAD   # PLAYER_HEAD uses the texture below. Any other material (COMPASS ...) ignores it.
   texture: "http://textures.minecraft.net/texture/5acfa47a3220d0e394e87a835ab5fab88eaec36a988f3648100c85e4831e3404"
   slot: 4                 # hotbar slot 0-8 (4 = the middle one)
-  name: "<panda> <gradient:#00FF24:#00C8FF><bold>GAME MODES</bold></gradient> <dark_gray>(Click)"
+  name: "<panda> <#20FF00><italic><underlined>ɢᴀᴍᴇ ᴍᴏᴅᴇѕ<reset> <#FFFFFF><italic><underlined>( ᴄʟɪᴄᴋ )"
   lore:
     - "<gray>Click to choose"
     - "<gray>the game mode you want to play."
