@@ -33,6 +33,7 @@ public final class PandaLobby extends JavaPlugin implements CommandExecutor {
         getServer().getPluginManager().registerEvents(menu, this);
         getServer().getPluginManager().registerEvents(new Protect(this), this);
         getServer().getPluginManager().registerEvents(new Rules(this), this);
+        getServer().getPluginManager().registerEvents(new Welcome(this), this);
         for (String c : new String[]{"lobby", "setlobby", "pandalobby"}) getCommand(c).setExecutor(this);
     }
 
