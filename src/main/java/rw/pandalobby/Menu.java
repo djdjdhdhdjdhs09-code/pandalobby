@@ -1,0 +1,178 @@
+package rw.pandalobby;
+
+import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.profile.PlayerProfile;
+import org.bukkit.profile.PlayerTextures;
+
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** The game mode selector item, the join / respawn behaviour and the mode menu (Dialog). */
+final class Menu implements Listener {
+    private static final ClickCallback.Options ONCE = ClickCallback.Options.builder().uses(1).build();
+    private final PandaLobby pl;
+    private final Tp tp;
+    private final NamespacedKey key;
+
+    Menu(PandaLobby pl, Tp tp) {
+        this.pl = pl;
+        this.tp = tp;
+        this.key = new NamespacedKey(pl, "selector");
+    }
+
+    private ItemStack item() {
+        Material m = Material.matchMaterial(pl.getConfig().getString("selector.material", "COMPASS"));
+        ItemStack st = new ItemStack(m == null ? Material.COMPASS : m);
+        ItemMeta meta = st.getItemMeta();
+        String tex = pl.getConfig().getString("selector.texture", "");
+        if (meta instanceof SkullMeta sk && !tex.isBlank()) {
+            try {
+                PlayerProfile prof = Bukkit.createPlayerProfile(UUID.nameUUIDFromBytes(tex.getBytes()), "PandaHead");
+                PlayerTextures pt = prof.getTextures();
+                pt.setSkin(URI.create(tex.trim()).toURL());
+                prof.setTextures(pt);
+                sk.setOwnerProfile(prof);
+            } catch (Exception ex) {
+                pl.getLogger().warning("Bad selector.texture URL: " + ex.getMessage());
+            }
+        }
+        meta.displayName(pl.comp("selector.name", "<green>GAME MODES").decoration(TextDecoration.ITALIC, false));
+        List<Component> lore = new ArrayList<>();
+        for (String s : pl.getConfig().getStringList("selector.lore")) {
+            lore.add(PandaLobby.MM.deserialize(s.replace("<panda>", pl.getConfig().getString("panda", ""))).decoration(TextDecoration.ITALIC, false));
+        }
+        meta.lore(lore);
+        meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
+        st.setItemMeta(meta);
+        return st;
+    }
+
+    private boolean isSelector(ItemStack s) {
+        return s != null && s.hasItemMeta() && s.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
+    }
+
+    void give(Player p) {
+        for (ItemStack s : p.getInventory().getContents()) if (isSelector(s)) return;
+        int slot = Math.max(0, Math.min(8, pl.getConfig().getInt("selector.slot", 4)));
+        if (p.getInventory().getItem(slot) == null) p.getInventory().setItem(slot, item());
+        else p.getInventory().addItem(item());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        if (pl.getConfig().getBoolean("join.teleport", true)) {
+            Location l = pl.lobby();
+            if (l != null) p.teleportAsync(l);
+        }
+        if (pl.getConfig().getBoolean("join.give-item", true)) give(p);
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent e) {
+        Player p = e.getPlayer();
+        if (pl.getConfig().getBoolean("join.respawn-at-lobby", true)) {
+            Location l = pl.lobby();
+            if (l != null) e.setRespawnLocation(l);
+        }
+        if (pl.getConfig().getBoolean("join.give-item", true)) Bukkit.getScheduler().runTaskLater(pl, () -> {
+            if (p.isOnline()) give(p);
+        }, 2L);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        tp.abort(e.getPlayer());
+    }
+
+    @EventHandler
+    public void onDrop(PlayerDropItemEvent e) {
+        if (isSelector(e.getItemDrop().getItemStack())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onClick(PlayerInteractEvent e) {
+        if (e.getHand() != EquipmentSlot.HAND || e.getAction() == Action.PHYSICAL) return;
+        if (!isSelector(e.getItem())) return;
+        e.setCancelled(true);
+        if (e.getAction() != Action.LEFT_CLICK_BLOCK) open(e.getPlayer());
+    }
+
+    private void open(Player p) {
+        List<ActionButton> buttons = new ArrayList<>();
+        ConfigurationSection modes = pl.getConfig().getConfigurationSection("modes");
+        if (modes != null) {
+            for (String k : modes.getKeys(false)) {
+                ConfigurationSection m = modes.getConfigurationSection(k);
+                if (m == null) continue;
+                buttons.add(ActionButton.create(pl.comp("modes." + k + ".button", k), null, 220,
+                        DialogAction.customClick((view, audience) -> Bukkit.getScheduler().runTask(pl, () -> choose(p, k, m)), ONCE)));
+            }
+        }
+        if (buttons.isEmpty()) {
+            pl.say(p, "no-modes", "<red>No game modes are set.");
+            return;
+        }
+        List<DialogBody> body = new ArrayList<>();
+        for (String s : pl.getConfig().getStringList("menu.body")) {
+            body.add(DialogBody.plainMessage(PandaLobby.MM.deserialize(s.replace("<panda>", pl.getConfig().getString("panda", "")))));
+        }
+        ActionButton close = ActionButton.create(pl.comp("menu.close-button", "<gray>Close"), null, 220, null);
+        p.showDialog(Dialog.create(f -> f.empty()
+                .base(DialogBase.builder(pl.comp("menu.title", "<green>PANDA MC")).canCloseWithEscape(true).body(body).build())
+                .type(DialogType.multiAction(buttons, close, 1))));
+    }
+
+    private void choose(Player p, String k, ConfigurationSection m) {
+        String wn = m.getString("world", k);
+        World w = pl.world(wn);
+        if (w == null) {
+            pl.say(p, "world-missing", "<red>The world <white><world></white> is not ready yet.", "<world>", wn);
+            return;
+        }
+        Location to = w.getSpawnLocation().add(0.5, 0, 0.5);
+        String loc = m.getString("location");
+        if (loc != null) {
+            String[] a = loc.trim().split("\\s+");
+            try {
+                to = new Location(w, Double.parseDouble(a[0]), Double.parseDouble(a[1]), Double.parseDouble(a[2]),
+                        a.length > 3 ? Float.parseFloat(a[3]) : 0f, a.length > 4 ? Float.parseFloat(a[4]) : 0f);
+            } catch (RuntimeException ignored) {
+                // bad location text: stay with the world spawn
+            }
+        }
+        int secs = p.hasPermission("pandalobby.instant") ? 0 : Math.max(0, pl.getConfig().getInt("menu.teleport-seconds", 3));
+        tp.go(p, to, secs);
+    }
+    }
