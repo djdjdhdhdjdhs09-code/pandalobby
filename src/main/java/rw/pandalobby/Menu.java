@@ -20,6 +20,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -29,12 +33,12 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.profile.PlayerProfile;
 import org.bukkit.profile.PlayerTextures;
+import org.bukkit.persistence.PersistentDataType;
 
-import java.net.URI;
 import java.util.ArrayList;
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -89,6 +93,49 @@ final class Menu implements Listener {
         else p.getInventory().addItem(item());
     }
 
+    /** Takes the selector item away (hotbar, inventory, offhand and the cursor). */
+    private void take(Player p) {
+        for (int i = 0; i < p.getInventory().getSize(); i++) {
+            if (isSelector(p.getInventory().getItem(i))) p.getInventory().setItem(i, null);
+        }
+        if (isSelector(p.getInventory().getItemInOffHand())) p.getInventory().setItemInOffHand(null);
+        if (isSelector(p.getItemOnCursor())) p.setItemOnCursor(null);
+    }
+
+    /** The item lives only in the lobby world: leave it and the item is gone, come back and you get it again. */
+    @EventHandler
+    public void onWorld(PlayerChangedWorldEvent e) {
+        Player p = e.getPlayer();
+        Location l = pl.lobby();
+        if (l == null) return;
+        if (p.getWorld().equals(l.getWorld())) {
+            if (pl.getConfig().getBoolean("join.give-item", true)) give(p);
+        } else {
+            take(p);
+        }
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent e) {
+        e.getDrops().removeIf(this::isSelector);
+    }
+
+    /** The item cannot be dropped, thrown out of the window, or moved into chests and other containers. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onInv(InventoryClickEvent e) {
+        boolean sel = isSelector(e.getCurrentItem()) || isSelector(e.getCursor());
+        if (e.getClick() == ClickType.NUMBER_KEY && e.getWhoClicked() instanceof Player pp) {
+            sel |= isSelector(pp.getInventory().getItem(e.getHotbarButton()));
+        }
+        if (!sel) return;
+        ClickType c = e.getClick();
+        boolean drop = c == ClickType.DROP || c == ClickType.CONTROL_DROP || e.getClickedInventory() == null;
+        boolean foreign = e.getClickedInventory() != null && e.getClickedInventory() != e.getWhoClicked().getInventory();
+        boolean shift = c.isShiftClick() && e.getView().getTopInventory().getSize() > 0
+                && e.getView().getTopInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING;
+        if (drop || foreign || shift) e.setCancelled(true);
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
@@ -96,7 +143,9 @@ final class Menu implements Listener {
             Location l = pl.lobby();
             if (l != null) p.teleportAsync(l);
         }
-        if (pl.getConfig().getBoolean("join.give-item", true)) give(p);
+        Location lb = pl.lobby();
+        boolean inLobby = lb == null || pl.getConfig().getBoolean("join.teleport", true) || p.getWorld().equals(lb.getWorld());
+        if (inLobby && pl.getConfig().getBoolean("join.give-item", true)) give(p);
     }
 
     @EventHandler
@@ -106,7 +155,7 @@ final class Menu implements Listener {
             Location l = pl.lobby();
             if (l != null) e.setRespawnLocation(l);
         }
-        if (pl.getConfig().getBoolean("join.give-item", true)) Bukkit.getScheduler().runTaskLater(pl, () -> {
+        if (pl.getConfig().getBoolean("join.give-item", true) && pl.getConfig().getBoolean("join.respawn-at-lobby", true)) Bukkit.getScheduler().runTaskLater(pl, () -> {
             if (p.isOnline()) give(p);
         }, 2L);
     }
@@ -175,4 +224,4 @@ final class Menu implements Listener {
         int secs = p.hasPermission("pandalobby.instant") ? 0 : Math.max(0, pl.getConfig().getInt("menu.teleport-seconds", 3));
         tp.go(p, to, secs);
     }
-    }
+}
