@@ -59,6 +59,9 @@ messages:
   given: "<green>Game mode item given."
   already-waiting: "<yellow>You are already teleporting."
 
-# The selector item exists ONLY in these worlds. In any other world it is taken away.
-# Put the exact world folder name of your lobby world here. Empty list [] = the world set by /setlobby.
-selector-worlds: [lobby]
+# Lobby protection (no other plugin needed). In these worlds nobody can break, place or use blocks,
+# empty buckets, touch frames / armor stands or fight other players (PvP). Even OPs are blocked.
+# Only the names in protect-owners can do everything. NPCs and the selector item still work.
+# Empty list [] = the world set by /setlobby.
+protect-worlds: [lobby]
+protect-owners: [PANDA_DP]
