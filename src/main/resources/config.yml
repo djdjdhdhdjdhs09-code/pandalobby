@@ -1,7 +1,7 @@
 # PANDA.lobby
 # Panda picture (a sprite). <panda> in any text below is replaced by this.
 # Put your own sprite code here, for example the .mob_panda one, written exactly as a tag: <sprite:...>
-panda: "<sprite:items:item/panda_spawn_egg>"
+panda: "<reset><white><sprite:items:item/panda_spawn_egg><reset>"
 
 # Load a world from its folder automatically when it is needed (the folder must already exist).
 auto-load-worlds: true
