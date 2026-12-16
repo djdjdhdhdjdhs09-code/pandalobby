@@ -21,7 +21,8 @@ countdown:
 
 # The item players click to choose a game mode
 selector:
-  material: COMPASS
+  material: PLAYER_HEAD   # PLAYER_HEAD uses the texture below. Any other material (COMPASS ...) ignores it.
+  texture: "http://textures.minecraft.net/texture/5acfa47a3220d0e394e87a835ab5fab88eaec36a988f3648100c85e4831e3404"
   slot: 4                 # hotbar slot 0-8 (4 = the middle one)
   name: "<panda> <gradient:#00FF24:#00C8FF><bold>GAME MODES</bold></gradient> <dark_gray>(Click)"
   lore:
@@ -36,14 +37,12 @@ menu:
   close-button: "<gray>Close"
   teleport-seconds: 3     # countdown after choosing a mode (0 = instant)
 
-# One block per game mode. world = the world folder name. location = optional "x y z yaw pitch" (default = the world's spawn).
+# One block per game mode (2 modes = 2 worlds). world = the world folder name.
+# location = optional "x y z yaw pitch" (default = the world's spawn).
 modes:
   economy:
-    button: "<sprite:items:item/gold_ingot> <gold><bold>ECONOMY"
+    button: "<sprite:items:item/gold_ingot> <gold><bold>ECONOMY <dark_gray>+</dark_gray> <green>CLAIM LAND"
     world: economy
-  claim:
-    button: "<sprite:items:item/golden_shovel> <green><bold>CLAIM LAND"
-    world: claim
   pvp:
     button: "<sprite:items:item/iron_sword> <red><bold>PRACTICE PVP"
     world: pvp
