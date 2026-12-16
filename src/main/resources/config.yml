@@ -1,0 +1,61 @@
+# PANDA.lobby
+# Panda picture (a sprite). <panda> in any text below is replaced by this.
+# Put your own sprite code here, for example the .mob_panda one, written exactly as a tag: <sprite:...>
+panda: "<sprite:items:item/panda_spawn_egg>"
+
+# Load a world from its folder automatically when it is needed (the folder must already exist).
+auto-load-worlds: true
+
+join:
+  teleport: true          # every player goes to the lobby when they join
+  give-item: true         # give the game mode selector item
+  respawn-at-lobby: true  # after death the player comes back to the lobby
+
+# The /lobby countdown (small text under the crosshair)
+countdown:
+  seconds: 3
+  cancel-on-move: true    # moving cancels the teleport
+  subtitle: "<panda> <white>Teleporting in <yellow><bold><n></bold></yellow>  <dots>"
+  particles: true
+  sounds: true
+
+# The item players click to choose a game mode
+selector:
+  material: COMPASS
+  slot: 4                 # hotbar slot 0-8 (4 = the middle one)
+  name: "<panda> <gradient:#00FF24:#00C8FF><bold>GAME MODES</bold></gradient> <dark_gray>(Click)"
+  lore:
+    - "<gray>Click to choose"
+    - "<gray>the game mode you want to play."
+
+# The menu that opens when the item is clicked
+menu:
+  title: "<panda> <gradient:#00FF24:#00C8FF><bold>PANDA MC</bold></gradient>"
+  body:
+    - "<gray>Choose a game mode"
+  close-button: "<gray>Close"
+  teleport-seconds: 3     # countdown after choosing a mode (0 = instant)
+
+# One block per game mode. world = the world folder name. location = optional "x y z yaw pitch" (default = the world's spawn).
+modes:
+  economy:
+    button: "<sprite:items:item/gold_ingot> <gold><bold>ECONOMY"
+    world: economy
+  claim:
+    button: "<sprite:items:item/golden_shovel> <green><bold>CLAIM LAND"
+    world: claim
+  pvp:
+    button: "<sprite:items:item/iron_sword> <red><bold>PRACTICE PVP"
+    world: pvp
+
+messages:
+  prefix: "<panda> <dark_gray>┃</dark_gray> "
+  lobby-not-set: "<red>The lobby is not set yet. An admin must use /setlobby."
+  lobby-set: "<green>Lobby set to your position."
+  cancelled: "<red>Teleport cancelled because you moved."
+  world-missing: "<red>The world <white><world></white> is not ready yet."
+  no-modes: "<red>No game modes are set."
+  no-permission: "<red>You do not have permission."
+  reloaded: "<green>PANDA.lobby reloaded."
+  given: "<green>Game mode item given."
+  already-waiting: "<yellow>You are already teleporting."
