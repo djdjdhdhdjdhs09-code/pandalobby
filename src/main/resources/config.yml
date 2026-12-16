@@ -58,3 +58,7 @@ messages:
   reloaded: "<green>PANDA.lobby reloaded."
   given: "<green>Game mode item given."
   already-waiting: "<yellow>You are already teleporting."
+
+# The selector item exists ONLY in these worlds. In any other world it is taken away.
+# Put the exact world folder name of your lobby world here. Empty list [] = the world set by /setlobby.
+selector-worlds: [lobby]
