@@ -67,6 +67,10 @@ public final class PandaLobby extends JavaPlugin implements CommandExecutor {
         }
     }
 
+    String lobbyWorldName() {
+        return data.getString("lobby.world");
+    }
+
     Location lobby() {
         String wn = data.getString("lobby.world");
         if (wn == null) return null;
@@ -131,4 +135,4 @@ public final class PandaLobby extends JavaPlugin implements CommandExecutor {
         }
         return true;
     }
-  }
+}
