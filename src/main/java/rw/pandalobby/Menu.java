@@ -102,17 +102,28 @@ final class Menu implements Listener {
         if (isSelector(p.getItemOnCursor())) p.setItemOnCursor(null);
     }
 
-    /** The item lives only in the lobby world: leave it and the item is gone, come back and you get it again. */
-    @EventHandler
-    public void onWorld(PlayerChangedWorldEvent e) {
-        Player p = e.getPlayer();
-        Location l = pl.lobby();
-        if (l == null) return;
-        if (p.getWorld().equals(l.getWorld())) {
+    /** The item only exists in the worlds listed in selector-worlds (default: the lobby world). */
+    private boolean itemWorld(World w) {
+        List<String> l = pl.getConfig().getStringList("selector-worlds");
+        if (l.isEmpty()) {
+            String lw = pl.lobbyWorldName();
+            return lw != null && lw.equals(w.getName());
+        }
+        return l.contains(w.getName());
+    }
+
+    /** In an item world: give the item. Anywhere else: take it away. */
+    private void sync(Player p) {
+        if (itemWorld(p.getWorld())) {
             if (pl.getConfig().getBoolean("join.give-item", true)) give(p);
         } else {
             take(p);
         }
+    }
+
+    @EventHandler
+    public void onWorld(PlayerChangedWorldEvent e) {
+        sync(e.getPlayer());
     }
 
     @EventHandler
@@ -143,9 +154,10 @@ final class Menu implements Listener {
             Location l = pl.lobby();
             if (l != null) p.teleportAsync(l);
         }
-        Location lb = pl.lobby();
-        boolean inLobby = lb == null || pl.getConfig().getBoolean("join.teleport", true) || p.getWorld().equals(lb.getWorld());
-        if (inLobby && pl.getConfig().getBoolean("join.give-item", true)) give(p);
+        // after the teleport: item in the lobby world, no item anywhere else
+        Bukkit.getScheduler().runTaskLater(pl, () -> {
+            if (p.isOnline()) sync(p);
+        }, 20L);
     }
 
     @EventHandler
@@ -155,8 +167,8 @@ final class Menu implements Listener {
             Location l = pl.lobby();
             if (l != null) e.setRespawnLocation(l);
         }
-        if (pl.getConfig().getBoolean("join.give-item", true) && pl.getConfig().getBoolean("join.respawn-at-lobby", true)) Bukkit.getScheduler().runTaskLater(pl, () -> {
-            if (p.isOnline()) give(p);
+        Bukkit.getScheduler().runTaskLater(pl, () -> {
+            if (p.isOnline()) sync(p);
         }, 2L);
     }
 
