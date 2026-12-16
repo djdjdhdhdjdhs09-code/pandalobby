@@ -69,14 +69,17 @@ menu:
 # One block per game mode.
 #   button   = the text of the button
 #   world    = the world folder name
+#   tooltip  = text shown when the player points at the button (remove the line for no text)
 #   location = optional "x y z yaw pitch" (default = the world's spawn)
 modes:
   economy:
     button: "<sprite:blocks:block/grass_block_side> <#00FF24><bold><italic><underlined>ᴇᴄᴏɴᴏᴍʏ ᴄʟᴀɪᴍ ʟᴀɴᴅ"
     world: economy
+    tooltip: "<gray>Click to teleport to <#00FF24>World Economy Claim Land"
   pvp:
     button: "<sprite:gui:icon/unseen_notification> <#FF0000><bold><italic><underlined>ᴘʀᴀᴄᴛɪᴄᴇ ᴘᴠᴘ"
     world: pvp
+    tooltip: "<gray>Click to teleport to <#FF0000>World Practice PvP"
 
 # ──────────────────────────────────────────────────────────────────────────
 #  LOBBY PROTECTION  (no other plugin needed)
