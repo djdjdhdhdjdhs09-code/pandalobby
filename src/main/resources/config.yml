@@ -69,3 +69,15 @@ selector-worlds: [lobby]
 # Empty list [] = the world set by /setlobby.
 protect-worlds: [lobby]
 protect-owners: [PANDA_DP]
+
+# Lobby rules (they work in the protect-worlds above). Every rule can be turned off with false.
+rules:
+  no-damage: true         # no hunger, fall, fire, drowning ... in the lobby
+  void-rescue: true       # falling into the void = teleport back to the lobby spawn
+  no-mobs: true           # no natural mobs (NPCs, commands and spawn eggs still work)
+  fixed-day: true         # always noon and clear weather in the lobby
+  lobby-gamemode: ""          # game mode inside the lobby ("" = do not change, players stay Survival). Example: ADVENTURE
+  other-gamemode: SURVIVAL    # game mode when leaving the lobby (only if the player still has the lobby one)
+  # Join / quit messages. "default" = normal Minecraft message, "" = hide it. <player> = the name.
+  join-message: "<dark_gray>[<green>+</green>]</dark_gray> <white><player>"
+  quit-message: "<dark_gray>[<red>-</red>]</dark_gray> <gray><player>"
