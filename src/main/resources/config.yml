@@ -77,10 +77,9 @@ modes:
     world: economy
     tooltip: "<gray>Click to teleport to <#00FF24>World Economy Claim Land"
   pvp:
-    button: "<sprite:gui:icon/unseen_notification> <#FF0000><bold><italic><underlined>ᴘʀᴀᴄᴛɪᴄᴇ ᴘᴠᴘ"
+    button: "<sprite:items:item/diamond_sword> <#FF0000><bold><italic><underlined>ᴘʀᴀᴄᴛɪᴄᴇ ᴘᴠᴘ"
     world: pvp
     tooltip: "<gray>Click to teleport to <#FF0000>World Practice PvP"
-
 # ──────────────────────────────────────────────────────────────────────────
 #  LOBBY PROTECTION  (no other plugin needed)
 # ──────────────────────────────────────────────────────────────────────────
