@@ -245,4 +245,4 @@ final class Menu implements Listener {
         int secs = p.hasPermission("pandalobby.instant") ? 0 : Math.max(0, pl.getConfig().getInt("menu.teleport-seconds", 3));
         tp.go(p, to, secs);
     }
-}
+                                   }
