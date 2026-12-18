@@ -99,7 +99,7 @@ rules:
   void-rescue: true         # falling into the void = teleport back to the lobby spawn
   no-mobs: true             # no natural mobs (NPCs, commands and spawn eggs still work)
   fixed-day: true           # always noon and clear weather
-  lobby-gamemode: ""        # game mode in the lobby ("" = do not change, players stay Survival). Example: ADVENTURE
+  lobby-gamemode: ADVENTURE # game mode in the lobby ("" = do not change). ADVENTURE = nobody can mine or place at all
   other-gamemode: SURVIVAL  # game mode when leaving the lobby (only if the player still has the lobby one)
   # Join / quit messages.  "default" = normal Minecraft message,  "" = hide it.  <player> = the name.
   join-message: "<dark_gray>[<green>+</green>]</dark_gray> <white><player>"
