@@ -20,6 +20,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -177,6 +178,12 @@ final class Menu implements Listener {
         tp.abort(e.getPlayer());
     }
 
+    /** The selector head can never be placed as a block, not even by an owner (placing it would use it up). */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPlace(BlockPlaceEvent e) {
+        if (isSelector(e.getItemInHand())) e.setCancelled(true);
+    }
+
     @EventHandler
     public void onDrop(PlayerDropItemEvent e) {
         if (isSelector(e.getItemDrop().getItemStack())) e.setCancelled(true);
@@ -197,7 +204,9 @@ final class Menu implements Listener {
             for (String k : modes.getKeys(false)) {
                 ConfigurationSection m = modes.getConfigurationSection(k);
                 if (m == null) continue;
-                buttons.add(ActionButton.create(pl.comp("modes." + k + ".button", k), null, 220,
+                String tip = m.getString("tooltip", "");
+                Component tipText = tip.isBlank() ? null : pl.comp("modes." + k + ".tooltip", "");
+                buttons.add(ActionButton.create(pl.comp("modes." + k + ".button", k), tipText, 220,
                         DialogAction.customClick((view, audience) -> Bukkit.getScheduler().runTask(pl, () -> choose(p, k, m)), ONCE)));
             }
         }
