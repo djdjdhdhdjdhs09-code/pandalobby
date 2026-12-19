@@ -12,9 +12,6 @@
 # ──────────────────────────────────────────────────────────────────────────
 #  GENERAL
 # ──────────────────────────────────────────────────────────────────────────
-# The panda picture used in many texts as <panda>.
-# <reset> before and after keeps the colors of the text next to it from changing the picture.
-# To use your own sprite, replace only the <sprite:...> part in the middle.
 panda: "<reset><white><sprite:items:item/panda_spawn_egg><reset>"
 
 # Load a world from its folder when it is needed (the folder must already exist).
@@ -148,5 +145,5 @@ profiles:
   new-gamemode: SURVIVAL    # gamemode of a player the first time he enters a group (lobby group uses lobby-gamemode)
   groups:
     lobby: [lobby]
-    pvp: [pvp_mine]
+    pvp: [pvp]
     # every other world (world, economy, spawn, nether, end ...) = group "default", they all share the same items
