@@ -78,8 +78,9 @@ modes:
     tooltip: "<gray>Click to teleport to <#00FF24>World Economy Claim Land"
   pvp:
     button: "<sprite:items:item/diamond_sword> <#FF0000><bold><italic><underlined>ᴘʀᴀᴄᴛɪᴄᴇ ᴘᴠᴘ"
-    world: pvp
+    world: pvp_mine
     tooltip: "<gray>Click to teleport to <#FF0000>World Practice PvP"
+
 # ──────────────────────────────────────────────────────────────────────────
 #  LOBBY PROTECTION  (no other plugin needed)
 # ──────────────────────────────────────────────────────────────────────────
@@ -135,3 +136,17 @@ messages:
   reloaded: "<green>PANDA.lobby reloaded."
   given: "<green>Game mode item given."
   already-waiting: "<yellow>You are already teleporting."
+
+# ──────────────────────────────────────────────────────────────────────────
+#  PROFILES  (separate inventory / money / XP / health per world group)
+#  Worlds in the same group share items. A world that is in no group = "default" (all share together).
+# ──────────────────────────────────────────────────────────────────────────
+profiles:
+  enabled: true
+  money: true               # separate money per group too (needs Vault + an economy plugin such as Essentials)
+  start-money: 0            # money a player has the first time he enters a group
+  new-gamemode: SURVIVAL    # gamemode of a player the first time he enters a group (lobby group uses lobby-gamemode)
+  groups:
+    lobby: [lobby]
+    pvp: [pvp_mine]
+    # every other world (world, economy, spawn, nether, end ...) = group "default", they all share the same items
