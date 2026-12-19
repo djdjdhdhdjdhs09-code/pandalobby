@@ -2,6 +2,7 @@ name: PANDA.lobby
 main: rw.pandalobby.PandaLobby
 version: 1.0
 api-version: '1.21.11'
+softdepend: [Vault, PlaceholderAPI]
 description: "PANDA.lobby: /lobby with a 3 second countdown and a game mode selector item"
 commands:
   lobby:
