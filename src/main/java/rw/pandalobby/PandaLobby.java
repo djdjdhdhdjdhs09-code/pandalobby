@@ -8,16 +8,23 @@ import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
-public final class PandaLobby extends JavaPlugin implements CommandExecutor {
+public final class PandaLobby extends JavaPlugin implements CommandExecutor, TabExecutor, Listener {
     static final MiniMessage MM = MiniMessage.miniMessage();
     private File dataFile;
     private YamlConfiguration data;
@@ -40,7 +47,11 @@ public final class PandaLobby extends JavaPlugin implements CommandExecutor {
         stats = new Stats(this);
         getServer().getPluginManager().registerEvents(stats, this);
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) new Papi(this, stats).register();
-        for (String c : new String[]{"lobby", "setlobby", "pandalobby"}) getCommand(c).setExecutor(this);
+        getServer().getPluginManager().registerEvents(this, this);
+        for (String c : new String[]{"lobby", "setlobby", "pandalobby", "setmode", "set"}) {
+            getCommand(c).setExecutor(this);
+            getCommand(c).setTabCompleter(this);
+        }
     }
 
     @Override
@@ -101,6 +112,14 @@ public final class PandaLobby extends JavaPlugin implements CommandExecutor {
                 (float) data.getDouble("lobby.yaw"), (float) data.getDouble("lobby.pitch"));
     }
 
+    private void saveData() {
+        try {
+            data.save(dataFile);
+        } catch (IOException e) {
+            getLogger().warning("Could not save data.yml: " + e.getMessage());
+        }
+    }
+
     private void setLobby(Location l) {
         data.set("lobby.world", l.getWorld().getName());
         data.set("lobby.x", l.getX());
@@ -108,11 +127,71 @@ public final class PandaLobby extends JavaPlugin implements CommandExecutor {
         data.set("lobby.z", l.getZ());
         data.set("lobby.yaw", (double) l.getYaw());
         data.set("lobby.pitch", (double) l.getPitch());
-        try {
-            data.save(dataFile);
-        } catch (IOException e) {
-            getLogger().warning("Could not save data.yml: " + e.getMessage());
+        saveData();
+    }
+
+    /** The point set with /setmode <mode> (null = not set: the world spawn / config location is used). */
+    Location modeLoc(String key) {
+        String wn = data.getString("modes." + key + ".world");
+        if (wn == null) return null;
+        World w = world(wn);
+        if (w == null) return null;
+        String b = "modes." + key + ".";
+        return new Location(w, data.getDouble(b + "x"), data.getDouble(b + "y"), data.getDouble(b + "z"),
+                (float) data.getDouble(b + "yaw"), (float) data.getDouble(b + "pitch"));
+    }
+
+    private void setMode(String key, Location l) {
+        String b = "modes." + key + ".";
+        data.set(b + "world", l.getWorld().getName());
+        data.set(b + "x", l.getX());
+        data.set(b + "y", l.getY());
+        data.set(b + "z", l.getZ());
+        data.set(b + "yaw", (double) l.getYaw());
+        data.set(b + "pitch", (double) l.getPitch());
+        saveData();
+    }
+
+    /** Mode key for a typed name ("practice" = the pvp mode). Null = unknown. */
+    String modeKey(String name) {
+        String n = name.toLowerCase();
+        ConfigurationSection modes = getConfig().getConfigurationSection("modes");
+        if (modes == null) return null;
+        if (modes.contains(n)) return n;
+        if (n.equals("practice") && modes.contains("pvp")) return "pvp";
+        return null;
+    }
+
+    /** A player types only /practice or /economy: if that point is set, count down and teleport there. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPlayerCommand(PlayerCommandPreprocessEvent e) {
+        String m = e.getMessage().trim().toLowerCase();
+        if (!m.equals("/practice") && !m.equals("/economy")) return;
+        String k = modeKey(m.substring(1));
+        if (k == null) return;
+        Location l = modeLoc(k);
+        if (l == null) return; // not set: leave the command to the other plugin
+        e.setCancelled(true);
+        Player p = e.getPlayer();
+        int secs = p.hasPermission("pandalobby.instant") ? 0 : Math.max(0, getConfig().getInt("menu.teleport-seconds", 3));
+        tp.go(p, l, secs);
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
+        List<String> out = new ArrayList<>();
+        if (!s.hasPermission("pandalobby.admin")) return out;
+        if ((c.getName().equals("setmode") || c.getName().equals("set")) && a.length == 1) {
+            ConfigurationSection modes = getConfig().getConfigurationSection("modes");
+            if (modes != null) {
+                List<String> all = new ArrayList<>(modes.getKeys(false));
+                if (all.contains("pvp")) all.add("practice");
+                for (String k : all) if (k.startsWith(a[0].toLowerCase())) out.add(k);
+            }
+        } else if (c.getName().equals("pandalobby") && a.length == 1) {
+            for (String k : List.of("reload", "give")) if (k.startsWith(a[0].toLowerCase())) out.add(k);
         }
+        return out;
     }
 
     @Override
@@ -131,6 +210,19 @@ public final class PandaLobby extends JavaPlugin implements CommandExecutor {
         }
         if (!s.hasPermission("pandalobby.admin")) {
             say(s, "no-permission", "<red>You do not have permission.");
+            return true;
+        }
+        if (n.equals("setmode") || n.equals("set")) {
+            if (!(s instanceof Player p)) return true;
+            ConfigurationSection modes = getConfig().getConfigurationSection("modes");
+            String k = a.length > 0 ? modeKey(a[0]) : null;
+            if (modes == null || k == null) {
+                String all = modes == null ? "" : String.join(", ", modes.getKeys(false));
+                say(p, "mode-unknown", "<red>Use <white>/set <modes>", "<modes>", all);
+                return true;
+            }
+            setMode(k, p.getLocation());
+            say(p, "mode-set", "<green>The spawn of <white><mode></white> is set to your position.", "<mode>", k);
             return true;
         }
         if (n.equals("setlobby")) {
