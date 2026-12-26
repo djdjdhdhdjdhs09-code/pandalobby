@@ -12,6 +12,12 @@ commands:
   setlobby:
     description: Set the lobby spawn where you stand
     usage: /setlobby
+  setmode:
+    description: Set the teleport point of a game mode where you stand
+    usage: /setmode <economy|practice>
+  set:
+    description: Set the teleport point of a game mode where you stand
+    usage: /set <economy|practice>
   pandalobby:
     description: PANDA.lobby admin command
     usage: /pandalobby <reload|give [player]>
