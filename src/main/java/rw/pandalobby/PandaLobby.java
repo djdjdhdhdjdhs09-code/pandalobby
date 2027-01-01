@@ -19,6 +19,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -48,6 +50,7 @@ public final class PandaLobby extends JavaPlugin implements CommandExecutor, Tab
         getServer().getPluginManager().registerEvents(stats, this);
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) new Papi(this, stats).register();
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
         for (String c : new String[]{"lobby", "setlobby", "pandalobby", "setmode", "set"}) {
             getCommand(c).setExecutor(this);
             getCommand(c).setTabCompleter(this);
@@ -152,6 +155,22 @@ public final class PandaLobby extends JavaPlugin implements CommandExecutor, Tab
         saveData();
     }
 
+    /** A game mode with "server:" in the config is a server of the proxy: the player is sent there (same as /server <name>). */
+    boolean connect(Player p, String key) {
+        String srv = getConfig().getString("modes." + key + ".server", "");
+        if (srv == null || srv.isBlank()) return false;
+        try {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            DataOutputStream out = new DataOutputStream(b);
+            out.writeUTF("Connect");
+            out.writeUTF(srv.trim());
+            p.sendPluginMessage(this, "BungeeCord", b.toByteArray());
+        } catch (IOException e) {
+            getLogger().warning("Could not send " + p.getName() + " to " + srv + ": " + e.getMessage());
+        }
+        return true;
+    }
+
     /** Mode key for a typed name ("practice" = the pvp mode). Null = unknown. */
     String modeKey(String name) {
         String n = name.toLowerCase();
@@ -169,6 +188,10 @@ public final class PandaLobby extends JavaPlugin implements CommandExecutor, Tab
         if (!m.equals("/practice") && !m.equals("/economy")) return;
         String k = modeKey(m.substring(1));
         if (k == null) return;
+        if (connect(e.getPlayer(), k)) {
+            e.setCancelled(true);
+            return;
+        }
         Location l = modeLoc(k);
         if (l == null) return; // not set: leave the command to the other plugin
         e.setCancelled(true);
