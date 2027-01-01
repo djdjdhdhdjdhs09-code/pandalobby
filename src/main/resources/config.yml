@@ -37,6 +37,13 @@ countdown:
   sounds: true              # tick sound each second and a sound on arrival
 
 # ──────────────────────────────────────────────────────────────────────────
+#  SPEED  (players walk and run faster on this server)
+# ──────────────────────────────────────────────────────────────────────────
+speed:
+  enabled: true
+  walk: 0.4                 # normal Minecraft speed = 0.2,  0.4 = twice as fast,  maximum 1.0
+
+# ──────────────────────────────────────────────────────────────────────────
 #  GAME MODE SELECTOR ITEM
 # ──────────────────────────────────────────────────────────────────────────
 selector:
