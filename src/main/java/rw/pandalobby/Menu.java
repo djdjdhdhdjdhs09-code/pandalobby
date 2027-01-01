@@ -161,10 +161,25 @@ final class Menu implements Listener {
         }, 20L);
     }
 
-    @EventHandler
+    /** The point set with /setmode for the world where the player is (null = this world has no mode point). */
+    private Location modeRespawn(World w) {
+        ConfigurationSection modes = pl.getConfig().getConfigurationSection("modes");
+        if (modes == null) return null;
+        for (String k : modes.getKeys(false)) {
+            Location l = pl.modeLoc(k);
+            if (l != null && l.getWorld().equals(w)) return l;
+        }
+        return null;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
     public void onRespawn(PlayerRespawnEvent e) {
         Player p = e.getPlayer();
-        if (pl.getConfig().getBoolean("join.respawn-at-lobby", true)) {
+        // died in a world of a game mode that has a /setmode point: come back at that point
+        Location modePoint = modeRespawn(p.getWorld());
+        if (modePoint != null) {
+            e.setRespawnLocation(modePoint);
+        } else if (pl.getConfig().getBoolean("join.respawn-at-lobby", true)) {
             Location l = pl.lobby();
             if (l != null) e.setRespawnLocation(l);
         }
@@ -225,6 +240,15 @@ final class Menu implements Listener {
     }
 
     private void choose(Player p, String k, ConfigurationSection m) {
+        // a mode with "server:" is another server of the proxy: same as typing /server <name>
+        if (pl.connect(p, k)) return;
+        // a point set in game with /setmode <mode> wins over the config
+        Location saved = pl.modeLoc(k);
+        if (saved != null) {
+            int s0 = p.hasPermission("pandalobby.instant") ? 0 : Math.max(0, pl.getConfig().getInt("menu.teleport-seconds", 3));
+            tp.go(p, saved, s0);
+            return;
+        }
         String wn = m.getString("world", k);
         World w = pl.world(wn);
         if (w == null) {
@@ -245,4 +269,4 @@ final class Menu implements Listener {
         int secs = p.hasPermission("pandalobby.instant") ? 0 : Math.max(0, pl.getConfig().getInt("menu.teleport-seconds", 3));
         tp.go(p, to, secs);
     }
-                                   }
+}
