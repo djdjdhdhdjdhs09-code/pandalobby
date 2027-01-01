@@ -132,6 +132,13 @@ final class Menu implements Listener {
         }
     }
 
+    /** Faster walking and running in the lobby (speed.walk in the config, the normal speed is 0.2). */
+    private void applySpeed(Player p) {
+        if (!pl.getConfig().getBoolean("speed.enabled", true)) return;
+        double v = Math.max(0.05, Math.min(1.0, pl.getConfig().getDouble("speed.walk", 0.4)));
+        p.setWalkSpeed((float) v);
+    }
+
     @EventHandler
     public void onWorld(PlayerChangedWorldEvent e) {
         sync(e.getPlayer());
@@ -183,6 +190,7 @@ final class Menu implements Listener {
             if (l != null) p.teleportAsync(l);
         }
         // after the teleport: item in the lobby world, no item anywhere else
+        applySpeed(p);
         Bukkit.getScheduler().runTaskLater(pl, () -> {
             if (p.isOnline()) sync(p);
         }, 20L);
@@ -211,13 +219,17 @@ final class Menu implements Listener {
             if (l != null) e.setRespawnLocation(l);
         }
         Bukkit.getScheduler().runTaskLater(pl, () -> {
-            if (p.isOnline()) sync(p);
+            if (p.isOnline()) {
+                sync(p);
+                applySpeed(p);
+            }
         }, 2L);
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         tp.abort(e.getPlayer());
+        if (pl.getConfig().getBoolean("speed.enabled", true)) e.getPlayer().setWalkSpeed(0.2f);
     }
 
     /** The selector head can never be placed as a block, not even by an owner (placing it would use it up). */
