@@ -24,12 +24,14 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -87,11 +89,18 @@ final class Menu implements Listener {
         return s != null && s.hasItemMeta() && s.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.BYTE);
     }
 
+    /** The item always sits in its own hotbar slot (selector.slot). Anything that was in that slot moves to the inventory. */
     void give(Player p) {
-        for (ItemStack s : p.getInventory().getContents()) if (isSelector(s)) return;
         int slot = Math.max(0, Math.min(8, pl.getConfig().getInt("selector.slot", 4)));
-        if (p.getInventory().getItem(slot) == null) p.getInventory().setItem(slot, item());
-        else p.getInventory().addItem(item());
+        int count = 0;
+        for (ItemStack s : p.getInventory().getContents()) if (isSelector(s)) count++;
+        if (count == 1 && isSelector(p.getInventory().getItem(slot))) return;
+        take(p);
+        ItemStack old = p.getInventory().getItem(slot);
+        p.getInventory().setItem(slot, item());
+        if (old != null) {
+            for (ItemStack left : p.getInventory().addItem(old).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+        }
     }
 
     /** Takes the selector item away (hotbar, inventory, offhand and the cursor). */
@@ -105,6 +114,7 @@ final class Menu implements Listener {
 
     /** The item only exists in the worlds listed in selector-worlds (default: the lobby world). */
     private boolean itemWorld(World w) {
+        if (pl.getConfig().getBoolean("selector.everywhere", true)) return true;
         List<String> l = pl.getConfig().getStringList("selector-worlds");
         if (l.isEmpty()) {
             String lw = pl.lobbyWorldName();
@@ -132,20 +142,37 @@ final class Menu implements Listener {
         e.getDrops().removeIf(this::isSelector);
     }
 
-    /** The item cannot be dropped, thrown out of the window, or moved into chests and other containers. */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    /** The item is locked in its slot: it cannot be moved, swapped, dropped, put in a chest or dragged. You can only hold it and click. */
+    @EventHandler(priority = EventPriority.HIGH)
     public void onInv(InventoryClickEvent e) {
         boolean sel = isSelector(e.getCurrentItem()) || isSelector(e.getCursor());
         if (e.getClick() == ClickType.NUMBER_KEY && e.getWhoClicked() instanceof Player pp) {
             sel |= isSelector(pp.getInventory().getItem(e.getHotbarButton()));
         }
-        if (!sel) return;
-        ClickType c = e.getClick();
-        boolean drop = c == ClickType.DROP || c == ClickType.CONTROL_DROP || e.getClickedInventory() == null;
-        boolean foreign = e.getClickedInventory() != null && e.getClickedInventory() != e.getWhoClicked().getInventory();
-        boolean shift = c.isShiftClick() && e.getView().getTopInventory().getSize() > 0
-                && e.getView().getTopInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING;
-        if (drop || foreign || shift) e.setCancelled(true);
+        if (e.getClick() == ClickType.SWAP_OFFHAND && e.getWhoClicked() instanceof Player pp) {
+            sel |= isSelector(pp.getInventory().getItemInOffHand());
+        }
+        if (sel) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onDrag(InventoryDragEvent e) {
+        if (isSelector(e.getOldCursor())) {
+            e.setCancelled(true);
+            return;
+        }
+        for (ItemStack s : e.getNewItems().values()) {
+            if (isSelector(s)) {
+                e.setCancelled(true);
+                return;
+            }
+        }
+    }
+
+    /** F key (swap with the off hand) does nothing with the item. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onSwapHands(PlayerSwapHandItemsEvent e) {
+        if (isSelector(e.getMainHandItem()) || isSelector(e.getOffHandItem())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
